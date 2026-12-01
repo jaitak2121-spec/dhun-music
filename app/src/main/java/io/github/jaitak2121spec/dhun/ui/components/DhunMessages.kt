@@ -100,15 +100,15 @@ fun DhunFeedbackDialog(onDismiss: () -> Unit) {
     var rating by remember { mutableIntStateOf(0) }; var busy by remember { mutableStateOf(false) }; var message by remember { mutableStateOf("") }
     AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text("Help shape Dhun") }, text = {
         Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
-            Text("No sign-in needed. Your optional name, rating and feedback go privately to the Dhun team with your platform and app version. Please leave out personal or sensitive details.", style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(name, { name = it.take(60) }, enabled = !busy, label = { Text("Name (optional)") }, modifier = Modifier.fillMaxWidth())
+            Text("No sign-in needed. Your name, rating and feedback go privately to the Dhun team with your platform and app version. Please leave out personal or sensitive details.", style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(name, { name = it.take(60) }, enabled = !busy, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
             Row { (1..5).forEach { value -> TextButton(enabled = !busy, onClick = { rating = value }, contentPadding = PaddingValues(2.dp), modifier = Modifier.weight(1f)) { Text(if (value <= rating) "★ $value" else "☆ $value") } } }
             OutlinedTextField(review, { review = it.take(1500) }, enabled = !busy, label = { Text("Your review") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(improvement, { improvement = it.take(1500) }, enabled = !busy, label = { Text("What could improve? (optional)") }, modifier = Modifier.fillMaxWidth())
             TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("${CloudAccounts.URL}/#privacy"))) }) { Text("Privacy") }
             Text(message)
         }
-    }, confirmButton = { TextButton(enabled = !busy && rating > 0 && review.trim().length >= 3, onClick = { scope.launch {
+    }, confirmButton = { TextButton(enabled = !busy && name.isNotBlank() && rating > 0 && review.trim().length >= 3, onClick = { scope.launch {
         busy = true; message = "Sending…"
         try {
             withContext(Dispatchers.IO) {

@@ -66,14 +66,14 @@ struct FeedbackView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { Text("No sign-in needed. Your optional name, rating and feedback go privately to the Dhun team with your platform, app version and submission date. Please leave out sensitive details.") }
+                Section { Text("No sign-in needed. Your name, rating and feedback go privately to the Dhun team with your platform, app version and submission date. Please leave out sensitive details.") }
                 Section("Your feedback") {
-                    TextField("Name (optional)", text: $name).onChange(of: name) { _, value in name = String(value.prefix(60)) }
+                    TextField("Name", text: $name).onChange(of: name) { _, value in name = String(value.prefix(60)) }
                     Picker("Rating", selection: $rating) { Text("Choose stars").tag(0); ForEach(1...5, id: \.self) { Text("\($0) stars").tag($0) } }
                     TextField("Your review", text: $review, axis: .vertical).lineLimit(3...6).onChange(of: review) { _, value in review = String(value.prefix(1500)) }
                     TextField("What could improve? (optional)", text: $improvement, axis: .vertical).lineLimit(2...5).onChange(of: improvement) { _, value in improvement = String(value.prefix(1500)) }
                 }.disabled(busy)
-                Section { Link("Privacy", destination: URL(string: "https://dhun-cloud.vercel.app/#privacy")!); Button(busy ? "Sending…" : "Agree & send feedback") { Task { await send() } }.disabled(busy || rating == 0 || review.trimmingCharacters(in: .whitespacesAndNewlines).count < 3); Text(message).font(.caption) }
+                Section { Link("Privacy", destination: URL(string: "https://dhun-cloud.vercel.app/#privacy")!); Button(busy ? "Sending…" : "Agree & send feedback") { Task { await send() } }.disabled(busy || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || rating == 0 || review.trimmingCharacters(in: .whitespacesAndNewlines).count < 3); Text(message).font(.caption) }
             }.navigationTitle("Help shape Dhun").toolbar { Button("Not now") { dismiss() }.disabled(busy) }
         }
     }

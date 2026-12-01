@@ -183,7 +183,7 @@ try {
   await expect(page.locator('#announcement-title')).toHaveText('A message from Dhun');
   await page.locator('#announcement-action').click();
   await expect(page.locator('#feedback-dialog')).toBeVisible();
-  await page.getByLabel('Name (optional)',{exact:true}).fill('Guest fixture');
+  await page.getByLabel('Name',{exact:true}).fill('Guest fixture');
   await page.getByLabel('Rating',{exact:true}).selectOption('4');
   await page.getByLabel('Your review',{exact:true}).fill('A useful music app');
   await page.getByLabel('What could improve? (optional)',{exact:true}).fill('Faster search');

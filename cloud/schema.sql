@@ -148,7 +148,7 @@ REVOKE ALL ON dhun.announcements FROM PUBLIC, dhun_app;
 -- Private feedback, also available to guests. No account linkage or song history.
 CREATE TABLE IF NOT EXISTS dhun.feedback (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text NOT NULL CHECK(length(name)<=60),
+  name text NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 60),
   rating integer NOT NULL CHECK(rating BETWEEN 1 AND 5),
   review text NOT NULL CHECK(length(review) BETWEEN 3 AND 1500),
   improvement text NOT NULL CHECK(length(improvement)<=1500),
