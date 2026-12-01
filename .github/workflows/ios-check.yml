@@ -1,7 +1,7 @@
 name: Dhun iPhone
 on:
   push:
-    branches: [main]
+    branches: [main, dhun-next-update]
     paths: ['ios/**', '.github/workflows/ios-check.yml']
   workflow_dispatch:
 permissions:

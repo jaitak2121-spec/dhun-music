@@ -396,6 +396,7 @@ object AppSettings {
     val playbackSpeed = MutableStateFlow(1.0f)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
     val colorTheme = MutableStateFlow(ColorTheme.MONO)
+    val hiddenDiscovery = MutableStateFlow<Set<String>>(emptySet())
     val discoveryLearning = MutableStateFlow(true)
     val discoveryTaste = MutableStateFlow(io.github.jaitak2121spec.dhun.data.DiscoveryTaste())
 
@@ -869,6 +870,7 @@ object AppSettings {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
         }.getOrDefault(ThemeMode.DARK)
         colorTheme.value = ColorTheme.fromPreference(prefs.getString(KEY_COLOR_THEME, null))
+        hiddenDiscovery.value = prefs.getStringSet("hidden_discovery", emptySet()).orEmpty().toSet()
         discoveryLearning.value = prefs.getBoolean("discovery_learning", true)
         discoveryTaste.value = io.github.jaitak2121spec.dhun.data.DiscoveryTaste(
             prefs.getString("discovery_language", "").orEmpty(),
@@ -1089,6 +1091,12 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_AUTOPLAY, value).apply()
     }
 
+    fun hideDiscoverySong(videoId: String) {
+        if (!videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) return
+        hiddenDiscovery.value = (hiddenDiscovery.value.filterNot { it == videoId } + videoId).takeLast(500).toSet()
+        prefs.edit().putStringSet("hidden_discovery", hiddenDiscovery.value).apply()
+    }
+    fun clearHiddenDiscovery() { hiddenDiscovery.value = emptySet(); prefs.edit().remove("hidden_discovery").apply() }
     fun setDiscoveryLearning(value: Boolean) {
         discoveryLearning.value = value
         prefs.edit().putBoolean("discovery_learning", value).apply()

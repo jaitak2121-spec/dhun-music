@@ -144,6 +144,7 @@ fun HomeScreen(
                     modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
                 )
             }
+            item { io.github.jaitak2121spec.dhun.ui.components.DhunMessages(dhunSignedIn, onSignIn ?: {}) }
             if (dhunSignedIn && onSignIn != null) item {
                 TextButton(onClick = onSignIn, modifier = Modifier.padding(horizontal = PAGE_GUTTER)) { Text("Your music profile") }
             }

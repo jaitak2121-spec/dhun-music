@@ -49,6 +49,7 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
+                DhunMessagesView()
                 HStack { Image("DhunMark").resizable().frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 12)); Text("Dhun").font(.largeTitle.bold()) }
                 Text(account.name.isEmpty ? "Find your next favourite" : "Hi, \(account.name.split(separator: " ").first.map(String.init) ?? account.name)").font(.system(size: 38, weight: .bold)).accessibilityIdentifier("homeGreeting")
                 Button { profile = true } label: {
@@ -181,7 +182,7 @@ struct ProfileView: View {
         NavigationStack { Form {
             Section {
                 if account.connected { Text("Hi, \(account.name.split(separator: " ").first.map(String.init) ?? "music lover")").font(.title2.bold()); Text(account.email).font(.subheadline).foregroundStyle(.secondary) }
-                else { Text("Make Dhun yours").font(.title2.bold()); Text("Your profile. Your kind of music."); Text("Dhun stores your Google name, email and available profile photo for your account.").font(.caption).foregroundStyle(.secondary); Button(account.busy ? "Signing in…" : "Continue with Google") { Task { await account.signIn() } }.disabled(account.busy) }
+                else { Text("Make Dhun yours").font(.title2.bold()); Text("Your profile. Your kind of music."); Text("Signing in stores your name, email and profile photo, and includes active dates, platform and app version. No songs or listening time. Review Privacy and Terms before continuing.").font(.caption).foregroundStyle(.secondary); Button(account.busy ? "Signing in…" : "Continue with Google") { Task { await account.signIn() } }.disabled(account.busy) }
                 if let message = account.message { Text(message).font(.caption).foregroundStyle(.secondary) }
             }
             Section("Your music taste") {
@@ -190,8 +191,8 @@ struct ProfileView: View {
                 Button("Save and refresh") { store.save(); Task { await store.loadHome() }; dismiss() }
             }
             Section("Appearance") { Picker("Theme", selection: $store.library.theme) { Text("Black & white").tag("monochrome"); Text("Indigo").tag("indigo"); Text("Forest").tag("forest") }.onChange(of: store.library.theme) { _, _ in store.save() } }
-            if account.connected { Section("Account activity · optional") { Text("Share active dates, app version and platform with your account to help improve Dhun. No songs or listening history. Kept for 90 days; turning off deletes activity.").font(.caption); Toggle("Share account activity", isOn: Binding(get: { account.activityEnabled }, set: { enabled in Task { await account.setActivity(enabled) } })); Button("Sign out") { Task { await account.signOut() } } } }
-            Section { Link("Privacy & manage account", destination: URL(string: "https://dhun-cloud.vercel.app/#privacy")!); NavigationLink("Credits & source") { ScrollView { Text((try? String(contentsOf: Bundle.main.url(forResource: "Credits", withExtension: "txt") ?? URL(fileURLWithPath: "/nonexistent"))) ?? "Dhun · GPL-3.0. YouTubeKit · MIT. Lyrics: LRCLIB.").font(.caption).padding() }.navigationTitle("Credits") }; Text("Listening history and playlists stay on this iPhone. Catalogue searches go to YouTube; lyrics requests go to LRCLIB.").font(.caption).foregroundStyle(.secondary) }
+            if account.connected { Section("Help improve Dhun") { Text("Share active dates, app version and platform with your account to help improve Dhun. No songs or listening history. Kept for 90 days; turning off deletes activity.").font(.caption); Toggle("Share account activity", isOn: Binding(get: { account.activityEnabled }, set: { enabled in Task { await account.setActivity(enabled) } })); Button("Sign out") { Task { await account.signOut() } } } }
+            Section { Link("Terms", destination: URL(string: "https://dhun-cloud.vercel.app/terms")!); Link("Privacy & manage account", destination: URL(string: "https://dhun-cloud.vercel.app/#privacy")!); NavigationLink("Credits & source") { ScrollView { Text((try? String(contentsOf: Bundle.main.url(forResource: "Credits", withExtension: "txt") ?? URL(fileURLWithPath: "/nonexistent"))) ?? "Dhun · GPL-3.0. YouTubeKit · MIT. Lyrics: LRCLIB.").font(.caption).padding() }.navigationTitle("Credits") }; Text("Listening history and playlists stay on this iPhone. Catalogue searches go to YouTube; lyrics requests go to LRCLIB.").font(.caption).foregroundStyle(.secondary) }
         }.navigationTitle("Your profile").toolbar { Button("Done") { dismiss() } }.task { await account.refresh() } }
     }
 }

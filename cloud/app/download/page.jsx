@@ -146,6 +146,6 @@ export default function Download() {
         </details>
       </section>
     </main>
-    <footer className={styles.footer}><span>Dhun<span className={styles.footerTag}>Your music. Your rhythm.</span></span><div><a href="/#privacy">Privacy</a><a href="/">Dhun Cloud</a><a href={`${repo}/issues`}>Support</a></div></footer>
+    <footer className={styles.footer}><span>Dhun<span className={styles.footerTag}>Your music. Your rhythm.</span></span><div><a href="/#privacy">Privacy</a><a href="/">Dhun Cloud</a><a href={`${repo}/issues`}>Support</a></div><a href="/feedback">Share feedback · no sign-in needed</a> · <a href="/terms">Terms</a> · <a href="/#privacy">Privacy</a></footer>
   </div>;
 }

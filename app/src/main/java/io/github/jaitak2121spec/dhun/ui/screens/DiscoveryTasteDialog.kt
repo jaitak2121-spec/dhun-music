@@ -77,7 +77,7 @@ internal fun DiscoveryTasteDialog(onDismiss: () -> Unit, onSaved: () -> Unit) {
                             }
                             Switch(checked = learn, onCheckedChange = { learn = it })
                         }
-                        TextButton(onClick = { save(DiscoveryTaste()) }) { Text("Reset my music taste") }
+                        TextButton(onClick = { AppSettings.clearHiddenDiscovery(); save(DiscoveryTaste()) }) { Text("Reset my music taste") }
                     }
                 }
             }

@@ -104,3 +104,11 @@ export function discoveryShelves(tracks, excluded = []) {
     {title:'Fresh discoveries',tracks:clean.filter(track=>track.discoveryGroup==='fresh').slice(0,12)},
   ].filter(shelf=>shelf.tracks.length);
 }
+
+/** Prefer relevant original recordings, unless the query explicitly asks for an edit. */
+export function rankSearchTracks(query,tracks){
+ const words=String(query).normalize('NFKC').toLocaleLowerCase().split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean);
+ const altered=/\b(?:cover|remix|slowed|sped[ -]?up|reverb|nightcore|karaoke)\b/i;
+ const score=track=>{const tokens=new Set((track.title+' '+track.artist).normalize('NFKC').toLocaleLowerCase().split(/[^\p{L}\p{N}\p{M}]+/u));return words.filter(w=>tokens.has(w)).length*100-(!altered.test(query)&&altered.test(track.title)?40:0);};
+ return [...tracks].sort((a,b)=>score(b)-score(a));
+}

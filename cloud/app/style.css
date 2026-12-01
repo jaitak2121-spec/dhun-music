@@ -2,3 +2,5 @@
 
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin:28px 0}.metrics div{background:#1b1b1b;padding:20px;border-radius:14px}.metrics dt{color:#aaa;font-size:13px}.metrics dd{font-size:36px;margin:10px 0 0}
 .app-signin{max-width:520px;margin:0 auto;padding-top:48px}.signin-brand{display:flex;align-items:center;gap:8px;text-decoration:none;margin-bottom:32px;font-size:30px}.app-signin h1{font-size:38px;letter-spacing:-1.5px;line-height:1.1}.app-signin .card{padding:30px}.signin-privacy{font-size:13px;line-height:1.6}.app-signin button,.app-signin .button{width:100%;text-align:center;margin-right:0}.app-signin small{font-size:11px}
+textarea, select { font: inherit; color: inherit; background: #202020; border: 1px solid #777; border-radius: 10px; padding: 12px; width: 100%; }
+textarea { min-height: 100px; resize: vertical; }

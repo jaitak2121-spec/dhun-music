@@ -408,15 +408,17 @@ async function togglePlayback() {
   if (!current()) return;
   if (audio.paused) { if (!audio.getAttribute('src')) return playAt(state.index); await audio.play(); } else audio.pause();
 }
+const searchResultsCache=new Map();
 async function search(query) {
   query = query.trim(); if (!query) return;
   closeSuggestions();
   recentSearches=[query,...recentSearches.filter(term=>term.toLowerCase()!==query.toLowerCase())].slice(0,20);save('search-history',recentSearches);
-  const generation = ++state.searchGeneration; $('#query').value = query; state.search = []; showView('search', false); status(); $('#loading').hidden = false;
+  const generation = ++state.searchGeneration; $('#query').value = query; state.search = searchResultsCache.get(query.toLowerCase())||[]; showView('search', false); status(); $('#loading').hidden = false;
   try {
     const tracks = await request('search', query);
     if (generation !== state.searchGeneration) return;
     state.search = tracks;
+    if(searchResultsCache.size>=20)searchResultsCache.delete(searchResultsCache.keys().next().value);searchResultsCache.set(query.toLowerCase(),tracks);
     status(tracks.length ? `${tracks.length} results for “${query}”.` : 'No results this time. Try a song or artist name.');
     if (state.view === 'search') renderTracks();
   } catch (error) { if (generation === state.searchGeneration) status(error.message); }
@@ -465,7 +467,10 @@ $('#settings-open').addEventListener('click', () => { $('#settings').showModal()
 document.querySelectorAll('button[data-theme]').forEach(button => button.addEventListener('click', () => { theme = button.dataset.theme; applyTheme(); }));
 $('#appearance').addEventListener('change', event => { appearance = event.target.value; applyTheme(); }); $('#reduce-motion').addEventListener('change', () => { applyTheme(); if ($('#reduce-motion').checked) dismissIntro(); });
 $('#releases').addEventListener('click', safe(() => request('releases')));
+let cloudSignedIn=false;
 function cloudConnected(connected) {
+  cloudSignedIn=connected;
+  renderAnnouncement();
   $('#cloud-connect').hidden=connected;
   $('#account-activity-form').hidden=!connected;
   for(const id of ['cloud-upload','cloud-restore','cloud-disconnect'])$(`#${id}`).hidden=!connected;
@@ -479,7 +484,7 @@ async function cloudAction(action) {
 }
 $('#cloud-connect').addEventListener('click',()=>cloudAction(async()=>{
   const result=await request('cloudConnect');
-  $('#cloud-status').textContent=`In your browser, sign in and approve code ${result.code}. Keep settings open. Backups and account activity are separate choices.`;
+  $('#cloud-status').textContent=`In your browser, sign in and approve code ${result.code}. Keep settings open. Review the short sign-in notice. Backups remain optional.`;
   for(let attempt=0;attempt<100;attempt++){
     await new Promise(resolve=>setTimeout(resolve,3000));
     if(!$('#settings').open)return;
@@ -555,3 +560,24 @@ window.dhun.onPlaybackCommand(safe(shortcutPlayback));
 request('playbackReady').catch(()=>{});
 
 $('#account-activity-form').addEventListener('submit',event=>{event.preventDefault();cloudAction(async()=>{const result=await request('cloudActivitySet',$('#account-activity').checked);$('#account-activity').checked=result.enabled;$('#cloud-status').textContent=result.pending?'Sharing stopped on this device. Server deletion retries when online; keep the account connected.':result.enabled?'Account activity sharing enabled.':'Account activity sharing stopped and deleted.';});});
+
+// Announcements and private feedback work for guests too; no account token is sent.
+let currentAnnouncement=null,lastAnnouncementFetch=0;
+function renderAnnouncement(){
+ const signedIn=cloudSignedIn,n=currentAnnouncement;
+ $('#announcement').hidden=!n||Date.parse(n.expiresAt)<=Date.now()||read('announcement-dismissed','')===n.id||(n.audience==='guest'&&signedIn)||(n.audience==='signedin'&&!signedIn);
+ if($('#announcement').hidden)return;
+ $('#announcement-title').textContent=n.title;$('#announcement-message').textContent=n.message;
+ const button=$('#announcement-action');button.hidden=n.action==='none';button.textContent=({signin:signedIn?'Your profile':'Sign in',download:'Downloads',privacy:'Privacy',feedback:'Send feedback'})[n.action]||'';
+}
+async function refreshAnnouncement(){if(Date.now()-lastAnnouncementFetch<15*60000)return;lastAnnouncementFetch=Date.now();try{currentAnnouncement=await request('announcement');}catch{currentAnnouncement=null;}renderAnnouncement();}
+$('#announcement-dismiss').addEventListener('click',()=>{if(currentAnnouncement)save('announcement-dismissed',currentAnnouncement.id);renderAnnouncement();});
+function openFeedback(){save('feedback-asked',true);$('#feedback-dialog').showModal();}
+$('#feedback-open').addEventListener('click',openFeedback);
+$('#announcement-action').addEventListener('click',safe(async()=>{switch(currentAnnouncement?.action){case 'signin':$('#settings').showModal();break;case 'feedback':openFeedback();break;case 'download':await request('releases');break;case 'privacy':await request('cloudManage');break;}}));
+$('#feedback-cancel').addEventListener('click',()=>$('#feedback-dialog').close());
+$('#feedback-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,f=new FormData(form),button=form.querySelector('[type=submit]');button.disabled=true;try{await request('feedback',{name:String(f.get('name')||''),rating:Number(f.get('rating')),review:String(f.get('review')||''),improvement:String(f.get('improvement')||'')});form.reset();$('#feedback-dialog').close();status('Thank you. Your feedback was sent to the Dhun team.');}catch(error){$('#feedback-status').textContent=error.message;}finally{button.disabled=false;}});
+window.addEventListener('focus',()=>{void refreshAnnouncement();renderAnnouncement();});
+void request('cloudStatus').then(result=>{cloudConnected(result.connected);return refreshAnnouncement();}).catch(()=>refreshAnnouncement());
+const feedbackVisits=Math.min(3,Number(read('feedback-visits',0))+1);save('feedback-visits',feedbackVisits);
+if(feedbackVisits>=3&&!read('feedback-asked',false))setTimeout(()=>{if(!document.querySelector('dialog[open]'))openFeedback();},2000);

@@ -2,7 +2,7 @@ name: Dhun Android Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, dhun-next-update]
   pull_request:
     branches: [main]
   workflow_dispatch:

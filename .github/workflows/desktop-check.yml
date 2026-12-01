@@ -2,7 +2,7 @@ name: Dhun Desktop
 
 on:
   push:
-    branches: [main]
+    branches: [main, dhun-next-update]
     paths: ['desktop/**', '.github/workflows/desktop-check.yml', 'assets/brand/**', 'LICENSE', 'NOTICE.md']
   pull_request:
     branches: [main]

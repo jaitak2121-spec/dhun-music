@@ -1,7 +1,7 @@
 name: Dhun Cloud Check
 on:
   push:
-    branches: [main]
+    branches: [main, dhun-next-update]
     paths: ['cloud/**', '.github/workflows/cloud-check.yml']
   pull_request:
     paths: ['cloud/**', '.github/workflows/cloud-check.yml']

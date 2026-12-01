@@ -106,7 +106,7 @@ fun CloudBackupDialog(onDismiss: () -> Unit, onTasteChanged: () -> Unit = {}) {
                 if (!connected) {
                     Text("Sign in, then choose the languages, sounds and artists you love.")
                     Spacer(Modifier.height(12.dp))
-                    Text("Dhun saves your Google name, email and profile photo for your account.", style = MaterialTheme.typography.bodySmall)
+                    Text("Signing in stores your name, email and profile photo, and includes basic account activity: active dates, platform and app version. No songs or listening time. Review Privacy and Terms before continuing.", style = MaterialTheme.typography.bodySmall)
                     Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     Button(modifier = Modifier.fillMaxWidth(), enabled = !busy, onClick = { perform {
@@ -126,7 +126,7 @@ fun CloudBackupDialog(onDismiss: () -> Unit, onTasteChanged: () -> Unit = {}) {
                     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (profile == null && !busy) TextButton(onClick = { perform { cloud.account(); message = "" } }) { Text("Refresh profile") }
                     Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { showTaste = true }) { Text("Your music profile") }
-                    Text("Account activity", style = MaterialTheme.typography.titleMedium)
+                    Text("Help improve Dhun", style = MaterialTheme.typography.titleMedium)
                     Text("Share active dates, app version and platform with your account to help improve Dhun. No songs or listening time. Kept for 90 days; turning off deletes activity.", style = MaterialTheme.typography.bodySmall)
                     TextButton(enabled = !busy, onClick = { perform {
                         val enabled = !activityEnabled
@@ -170,6 +170,7 @@ fun CloudBackupDialog(onDismiss: () -> Unit, onTasteChanged: () -> Unit = {}) {
                     if (optionsExpanded) TextButton(enabled = !busy, onClick = { perform { cloud.forget(); pendingRestore = null; pendingUpload = null; message = "Local connection removed. Server access expires within 30 days; Erase cloud backup in your account revokes all devices immediately." } }) { Text("Forget local connection") }
                 }
                 TextButton(enabled = !busy, onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CloudAccounts.URL))) }) { Text("Privacy & manage data") }
+                TextButton(enabled = !busy, onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("${CloudAccounts.URL}/terms"))) }) { Text("Terms") }
                 Text("Listening history stays on your device.")
             }
         },

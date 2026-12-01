@@ -48,6 +48,8 @@ import io.github.jaitak2121spec.dhun.data.model.EntityType
 import io.github.jaitak2121spec.dhun.data.settings.SearchHistory
 import io.github.jaitak2121spec.dhun.download.Downloads
 import android.util.LruCache
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -1425,13 +1427,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _homeRecentlyPlayedLoading.value = false
         _homePendingShelves.value = 1
         val taste = AppSettings.discoveryTaste.value
+        val cache = io.github.jaitak2121spec.dhun.data.DiscoveryCache(getApplication())
+        val cacheKey = "$taste:${AppSettings.discoveryLearning.value}:${discoveryExclusions().sorted()}"
         viewModelScope.launch {
+            if (_home.value !is UiState.Success) {
+                val saved = withContext(Dispatchers.IO) { cache.read(cacheKey) }
+                if (saved.isNotEmpty() && isCurrentHomeLoad(identity, generation)) _home.value = UiState.Success(saved)
+            }
             try {
                 val result = YtMusicRepository.discovery(taste, discoveryExclusions(), discoveryFavourites()) { shelves ->
-                    if (isCurrentHomeLoad(identity, generation)) _home.value = UiState.Success(shelves)
+                    if (isCurrentHomeLoad(identity, generation)) { _home.value = UiState.Success(shelves); cache.save(cacheKey, shelves) }
                 }
                 if (isCurrentHomeLoad(identity, generation)) _home.value = result.fold(
-                    onSuccess = { UiState.Success(it) }, onFailure = { UiState.Error(it.friendly()) },
+                    onSuccess = { if (it.isEmpty()) (_home.value as? UiState.Success) ?: UiState.Success(it) else UiState.Success(it) }, onFailure = { (_home.value as? UiState.Success) ?: UiState.Error(it.friendly()) },
                 )
             } finally { homeShelfRequestSettled(identity, generation) }
         }
@@ -1450,10 +1458,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun isCurrentHomeLoad(identity: String?, generation: Long) =
         identity == listenerKey() && generation == homeLoadGeneration.get()
 
+    fun hideDiscoverySong(videoId: String) {
+        AppSettings.hideDiscoverySong(videoId)
+        homeLoadGeneration.incrementAndGet()
+        _homePendingShelves.value = 0
+        _homeLoadingMore.value = false
+        val shelves = (_home.value as? UiState.Success)?.data.orEmpty()
+        _home.value = UiState.Success(shelves.map { it.copy(items = it.items.filterNot { item -> item.videoId == videoId }) }.filter { it.items.isNotEmpty() })
+        homeStale = true
+    }
+
     private fun discoveryFavourites(): List<Song> = (_library.value as? UiState.Success)?.data?.likedSongs.orEmpty()
         .filter { likeStatusOf(it.videoId) == LikeStatus.LIKE }
 
-    private fun discoveryExclusions(): Set<String> = likeStatuses.value
+    private fun discoveryExclusions(): Set<String> = AppSettings.hiddenDiscovery.value + likeStatuses.value
         .filterValues { it == io.github.jaitak2121spec.dhun.data.model.LikeStatus.DISLIKE }.keys
 
     private fun publishHomeShelves(shelves: List<HomeShelf>, prepend: Boolean = false) {
@@ -1480,9 +1498,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _homePendingShelves.value = 0
         _homeRecentlyPlayedLoading.value = false
         homeContinuation = null
-        val result = YtMusicRepository.discovery(AppSettings.discoveryTaste.value, discoveryExclusions(), discoveryFavourites())
+        val result = YtMusicRepository.discovery(AppSettings.discoveryTaste.value, discoveryExclusions(), discoveryFavourites()) { shelves ->
+            if (isCurrentHomeLoad(identity, generation)) _home.value = UiState.Success(shelves)
+        }
         if (isCurrentHomeLoad(identity, generation)) _home.value = result.fold(
-            onSuccess = { UiState.Success(it) }, onFailure = { UiState.Error(it.friendly()) },
+            onSuccess = { if (it.isEmpty()) (_home.value as? UiState.Success) ?: UiState.Success(it) else UiState.Success(it) }, onFailure = { (_home.value as? UiState.Success) ?: UiState.Error(it.friendly()) },
         )
     }
 

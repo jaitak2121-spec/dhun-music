@@ -334,7 +334,7 @@ object YtMusicRepository {
                 Innertube.search(query, filter.params),
                 includeVideos = filter == SearchFilter.VIDEOS,
             ).let { page ->
-                SearchPage(page.rows.distinctBy { it.identityKey() }, page.continuation)
+                SearchPage(rankSearchResults(query, page.rows.distinctBy { it.identityKey() }), page.continuation)
             }
         }
 
@@ -389,7 +389,7 @@ object YtMusicRepository {
                 Innertube.searchTypeahead(input),
                 includeVideos = false,
             ).let { page ->
-                SearchPage(page.rows.distinctBy { it.identityKey() }, page.continuation)
+                SearchPage(rankSearchResults(input, page.rows.distinctBy { it.identityKey() }), page.continuation)
             }
         }
 

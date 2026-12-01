@@ -7,10 +7,11 @@ import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { validId, searchTerm, tracksFromSearch, discoveryQueries, diverseTracks, stationTracks, RELEASES } from './model.mjs';
+import { validId, searchTerm, tracksFromSearch, rankSearchTracks, discoveryQueries, diverseTracks, stationTracks, RELEASES } from './model.mjs';
 import { getLyrics, parseLrc } from './lyrics.mjs';
 import { checkDesktopUpdate, installerURL } from './updates.mjs';
 import { cloudActivitySet,cloudActivityForeground,cloudAccount,cloudStatus,cloudConnect,cloudPoll,cloudBackup,cloudUpload,cloudDisconnect,cloudManage } from './cloud.mjs';
+import {fetchAnnouncement,sendFeedback} from './messages.mjs';
 import {searchSuggestions} from './search-suggestions.mjs';
 
 import {usageClient} from './usage.mjs';
@@ -114,6 +115,8 @@ handle('usageStatus',usage.status);
 handle('usageSet',usage.set);
 protocol.handle('dhun', serve);
 handle('cloudStatus',cloudStatus);
+handle('announcement',()=>fetchAnnouncement(process.platform==='darwin'?'mac':'windows'));
+handle('feedback',value=>sendFeedback(value,process.platform==='darwin'?'mac':'windows',app.getVersion()));
 handle('cloudActivitySet',cloudActivitySet);
 handle('cloudAccount',cloudAccount);
 handle('cloudConnect',cloudConnect);
@@ -132,7 +135,14 @@ handle('cloudDisconnect',cloudDisconnect);
 handle('cloudManage',cloudManage);
 session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
 session.defaultSession.setPermissionCheckHandler(() => false);
-handle('search', async value => tracksFromSearch(JSON.parse(await extract(['--flat-playlist', '--dump-single-json', '--', `ytsearch18:${searchTerm(value)} music`], true))));
+const searchCache=new Map();
+handle('search', async value => {
+  const query=searchTerm(value),key=query.normalize('NFKC').toLowerCase(),cached=searchCache.get(key);
+  if(cached&&Date.now()-cached.at<5*60000)return cached.tracks;
+  const tracks=rankSearchTracks(query,tracksFromSearch(JSON.parse(await extract(['--flat-playlist','--dump-single-json','--',`ytsearch18:${query} music`],true))));
+  if(searchCache.size>=20)searchCache.delete(searchCache.keys().next().value);
+  searchCache.set(key,{tracks,at:Date.now()});return tracks;
+});
 handle('suggest', value=>searchSuggestions(value,{language:app.getLocale().split('-')[0]}));
 handle('radio', async id => {
   if (!validId(id)) throw Error('Invalid station seed.');

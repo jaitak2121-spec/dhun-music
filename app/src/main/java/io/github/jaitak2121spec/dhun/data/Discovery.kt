@@ -69,7 +69,7 @@ fun discoveryShelves(personal: List<List<Song>>, fresh: List<List<Song>>, exclud
     val picked = diverseDiscovery(personal.map { batch -> batch.filter { song -> seeds.none { QueueBuilder.isSameRecommendation(it, song) } } }, excluded, 12)
     val discoveries = diverseDiscovery(fresh.map { batch -> batch.filter { song -> (seeds + picked).none { QueueBuilder.isSameRecommendation(it, song) } } }, excluded, 12)
     return listOf(
-        Triple("Made for you", "From your listening and favourite artists", picked),
+        Triple("Made for you", seeds.firstOrNull()?.let { "Because you listened to ${it.title.take(60)}" } ?: "From your listening and favourite artists", picked),
         Triple("Fresh discoveries", "A little further from your usual rotation", discoveries),
     ).mapNotNull { (title, subtitle, songs) -> songs.takeIf { it.isNotEmpty() }?.let {
         HomeShelf(title = title, subtitle = subtitle, items = it.map { song -> ShelfItem(song.title, song.artist, song.thumbnailUrl, song.videoId, null) })

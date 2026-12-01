@@ -9,12 +9,16 @@ actor Catalogue {
         config.httpAdditionalHeaders = ["User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9"]
         return URLSession(configuration: config)
     }()
+    private var searchCache: [String: (Date, [Track])] = [:]
     func search(_ query: String) async throws -> [Track] {
         let query = String(query.trimmingCharacters(in: .whitespacesAndNewlines).prefix(150))
         guard !query.isEmpty else { return [] }
+        if let saved = searchCache[query.lowercased()], Date().timeIntervalSince(saved.0) < 300 { return saved.1 }
         var url = URLComponents(string: "https://www.youtube.com/results")!
         url.queryItems = [.init(name: "search_query", value: query + " music"), .init(name: "sp", value: "EgIQAQ==")]
-        return Array(CatalogueParser.tracks(try CatalogueParser.initialJSON(try await html(url.url!))).prefix(30))
+        let tracks = SearchRanking.rank(Array(CatalogueParser.tracks(try CatalogueParser.initialJSON(try await html(url.url!))).prefix(30)), query: query)
+        if searchCache.count >= 20 { searchCache.removeAll(keepingCapacity: true) }; searchCache[query.lowercased()] = (Date(), tracks)
+        return tracks
     }
     func playlist(_ link: String) async throws -> [Track] {
         let id = try CatalogueParser.playlistID(link)

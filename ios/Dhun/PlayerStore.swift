@@ -27,6 +27,7 @@ import DhunCore
     private var routeChange: NSObjectProtocol?
     private var resolution: Task<Void, Never>?
     private var searchTask: Task<Void, Never>?
+    private var searchCache: [String: [Track]] = [:]
     private var lyricsID = ""
     private var downloading = Set<String>()
     private let testing = ProcessInfo.processInfo.arguments.contains("--ui-testing")
@@ -95,8 +96,9 @@ import DhunCore
         searchTask?.cancel(); let text = query
         if testing { results = home; return }
         guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { results = []; searching = false; return }
+        if let cached = searchCache[text.lowercased()] { results = cached }
         searching = true
-        searchTask = Task { do { try await Task.sleep(for: .milliseconds(350)); let found = try await catalogue.search(text); try Task.checkCancellation(); results = found; searching = false } catch is CancellationError {} catch { if !Task.isCancelled { message = error.localizedDescription; searching = false } } }
+        searchTask = Task { do { try await Task.sleep(for: .milliseconds(350)); let found = try await catalogue.search(text); try Task.checkCancellation(); results = found; if searchCache.count >= 20 { searchCache.removeAll(keepingCapacity: true) }; searchCache[text.lowercased()] = found; searching = false } catch is CancellationError {} catch { if !Task.isCancelled { message = error.localizedDescription; searching = false } } }
     }
     func loadHome() async {
         guard !testing, !loadingHome else { return }; loadingHome = true; defer { loadingHome = false }

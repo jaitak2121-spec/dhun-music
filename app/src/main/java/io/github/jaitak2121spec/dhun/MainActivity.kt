@@ -3455,6 +3455,7 @@ private fun DhunApp(
                     onPlayNext = { playNext(song); songActions = null },
                     onAddToQueue = { addToQueue(song); songActions = null },
                     onStartRadio = { startRadio(song); songActions = null },
+                    onNotInterested = { viewModel.hideDiscoverySong(song.videoId); songActions = null },
                     // Stays open: the row it replaces itself with is the
                     // progress, and closing the sheet would hide the only
                     // answer to "did that work?".

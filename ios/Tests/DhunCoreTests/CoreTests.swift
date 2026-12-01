@@ -1,6 +1,11 @@
 import XCTest
 @testable import DhunCore
 final class CoreTests: XCTestCase {
+    func testOriginalRankingAndIntentionalRemixes() {
+        let song = Track(id: "aaaaaaaaaaa", title: "Pal Pal", artist: "Artist"), cover = Track(id: "bbbbbbbbbbb", title: "Pal Pal cover", artist: "Artist")
+        XCTAssertEqual(SearchRanking.rank([cover, song], query: "Pal Pal").first?.id, song.id)
+        XCTAssertEqual(SearchRanking.rank([song, cover], query: "Pal Pal cover").first?.id, cover.id)
+    }
     func testCatalogueBoundaries() throws {
         let html = #"prefix var ytInitialData = {"contents":[{"videoRenderer":{"videoId":"abcdefghijk","title":{"runs":[{"text":"Song { \"name\" }"}]},"ownerText":{"simpleText":"Artist"},"lengthText":{"simpleText":"3:12"}}},{"videoRenderer":{"videoId":"abcdefghijk"}}]}; suffix"#
         let tracks = CatalogueParser.tracks(try CatalogueParser.initialJSON(html))

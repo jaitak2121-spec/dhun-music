@@ -125,3 +125,12 @@ public enum SpotifyPreview {
         }
     }
 }
+
+public enum SearchRanking {
+    public static func rank(_ tracks: [Track], query: String) -> [Track] {
+        func words(_ value: String) -> [String] { value.precomposedStringWithCompatibilityMapping.lowercased().components(separatedBy: CharacterSet.alphanumerics.union(.nonBaseCharacters).inverted).filter { !$0.isEmpty } }
+        let queryWords = words(query), pattern = #"\b(?:cover|remix|slowed|sped[ -]?up|reverb|nightcore|karaoke)\b"#
+        func score(_ track: Track) -> Int { let tokens = Set(words(track.title + " " + track.artist)); return queryWords.filter { tokens.contains($0) }.count * 100 - (query.range(of: pattern, options: [.regularExpression, .caseInsensitive]) == nil && track.title.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil ? 40 : 0) }
+        return tracks.enumerated().sorted { let a = score($0.element), b = score($1.element); return a == b ? $0.offset < $1.offset : a > b }.map(\.element)
+    }
+}
