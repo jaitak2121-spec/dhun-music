@@ -57,7 +57,10 @@ struct DhunMessagesView: View {
 }
 struct FeedbackView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var name = "", review = "", improvement = "", message = ""
+    @State private var name = ""
+    @State private var review = ""
+    @State private var improvement = ""
+    @State private var message = ""
     @State private var rating = 0
     @State private var busy = false
     var body: some View {

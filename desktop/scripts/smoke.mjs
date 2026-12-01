@@ -172,6 +172,29 @@ try {
   await expect(page.getByRole('button', { name: 'Find your next favourite' })).toBeVisible();
   await page.screenshot({ path: 'smoke-desktop.png' });
   if (failures.length) throw Error(failures.join('\n'));
+  // Guest notices and feedback are exercised through the actual preload/IPC bridge.
+  await application.evaluate(({ipcMain})=>{
+    ipcMain.removeHandler('dhun:announcement');
+    ipcMain.handle('dhun:announcement',()=>({ok:true,data:{id:'00000000-0000-0000-0000-000000000001',title:'A message from Dhun',message:'Tell us what could improve.',audience:'all',action:'feedback',platforms:['mac','windows'],expiresAt:new Date(Date.now()+3600000).toISOString()}}));
+    ipcMain.removeHandler('dhun:feedback');
+    ipcMain.handle('dhun:feedback',(_event,body)=>{globalThis.dhunSmokeFeedback=body;return{ok:true,data:{ok:true}};});
+  });
+  await page.reload();
+  await expect(page.locator('#announcement-title')).toHaveText('A message from Dhun');
+  await page.locator('#announcement-action').click();
+  await expect(page.locator('#feedback-dialog')).toBeVisible();
+  await page.getByLabel('Name (optional)',{exact:true}).fill('Guest fixture');
+  await page.getByLabel('Rating',{exact:true}).selectOption('4');
+  await page.getByLabel('Your review',{exact:true}).fill('A useful music app');
+  await page.getByLabel('What could improve? (optional)',{exact:true}).fill('Faster search');
+  await page.getByRole('button',{name:'Agree & send feedback',exact:true}).click();
+  await expect(page.locator('#feedback-dialog')).not.toBeVisible();
+  const submitted=await application.evaluate(()=>globalThis.dhunSmokeFeedback);
+  expect(submitted).toEqual({name:'Guest fixture',rating:4,review:'A useful music app',improvement:'Faster search'});
+  await page.locator('#announcement-dismiss').click();
+  await expect(page.locator('#announcement')).not.toBeVisible();
+  await page.reload();await expect(page.locator('#announcement')).not.toBeVisible();
+  console.log('PASS: public announcement display/dismissal persistence and private guest feedback.');
   console.log('PASS: desktop launch, audio playback, synced local lyrics and seek, favourite counts/filter/undo/keyboard focus/persistence, optional update dismissal, queue removal, themes and reduced motion.');
 } finally {
   await application?.close();

@@ -50,6 +50,8 @@ fun DhunMessages(signedIn: Boolean, onSignIn: () -> Unit) {
     var notice by remember { mutableStateOf<DhunNotice?>(null) }
     var dismissed by remember { mutableStateOf(prefs.getString("dismissed", "")) }
     var feedback by remember { mutableStateOf(false) }
+    var lastChecked by remember { mutableLongStateOf(0L) }
+    var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         val visits = prefs.getInt("homeVisits", 0) + 1
         prefs.edit().putInt("homeVisits", visits.coerceAtMost(3)).apply()
@@ -59,12 +61,17 @@ fun DhunMessages(signedIn: Boolean, onSignIn: () -> Unit) {
     LaunchedEffect(owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (isActive) {
-                try { notice = fetchNotice() } catch (error: CancellationException) { throw error } catch (_: Exception) { notice = null }
-                delay(15 * 60_000L)
+                clock = System.currentTimeMillis()
+                val elapsed = android.os.SystemClock.elapsedRealtime()
+                if (lastChecked == 0L || elapsed - lastChecked >= 15 * 60_000L) {
+                    lastChecked = elapsed
+                    try { notice = fetchNotice() } catch (error: CancellationException) { throw error } catch (_: Exception) { notice = null }
+                }
+                delay(60_000L)
             }
         }
     }
-    val visible = notice?.takeIf { it.id != dismissed && it.expires > System.currentTimeMillis() && (it.audience == "all" || (it.audience == "signedin") == signedIn) }
+    val visible = notice?.takeIf { it.id != dismissed && it.expires > clock && (it.audience == "all" || (it.audience == "signedin") == signedIn) }
     if (visible != null) OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
         Column(Modifier.padding(16.dp)) {
             Text(visible.title, style = MaterialTheme.typography.titleMedium)
