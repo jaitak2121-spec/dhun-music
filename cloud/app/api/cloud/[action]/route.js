@@ -1,3 +1,4 @@
+import {currentAnnouncement,saveAnnouncement,clearAnnouncement} from '../../../../lib/announcements.mjs';
 import {ACCOUNT_ACTIVITY_POLICY_VERSION,accountActivity,accountActivityConsent,accountUsageOverview} from '../../../../lib/account-activity.mjs';
 import {cookies} from 'next/headers';
 import {approvalCookie,browserApproval,hasBrowserApproval,browserActivityApproval} from '../../../../lib/browser-connection.mjs';
@@ -21,6 +22,8 @@ export async function GET(request, context) {
     if (action === 'connect-info') { await verifiedIdentity(); await limit(request,'connection-info',30); const code=new URL(request.url).searchParams.get('code');const info=await connectionInfo(code);return {...info,canFinish:info.handoff_required&&hasBrowserApproval((await cookies()).get(approvalCookie)?.value,code)}; }
     const user = ['device-backup','device-account'].includes(action) ? await deviceIdentity(request) : await verifiedIdentity(); const sql = db();
     if (action === 'device-account') { const [profile]=await sql`SELECT activity_consent_version FROM dhun.profiles WHERE user_id=${user.id}::uuid`;return { account: { id: user.id, name: user.name, email: user.email, activityEnabled:profile?.activity_consent_version===ACCOUNT_ACTIVITY_POLICY_VERSION } }; }
+    if(action==='feedback'){if(!isOwner(user))throw new ApiError(403,'Owner access is required.');const feedback=await sql`SELECT id,name,rating,review,improvement,platform,version,created_at FROM dhun.feedback ORDER BY created_at DESC LIMIT 200`;return{feedback};}
+    if(action==='announcement'){if(!isOwner(user))throw new ApiError(403,'Owner access is required.');return{announcement:await currentAnnouncement()};}
     if (action === 'usage') {
       if (!isOwner(user)) throw new ApiError(403, 'Owner access is required.');
       const [usage,accounts]=await Promise.all([usageOverview(),accountUsageOverview()]);
@@ -51,7 +54,7 @@ export async function POST(request, context) {
     if(action==='connect-begin'){
       await csrfCheck(request);await limit(request,'connection-begin',20);
       const body=await jsonBody(request,1024),info=await connectionInfo(body.code);
-      if(!info.handoff_required||body.agree!==true||body.policyVersion!==POLICY_VERSION)throw new ApiError(400,'Start sign-in from Dhun.');
+      if(!info.handoff_required||body.agree!==true||body.policyVersion!==POLICY_VERSION||body.activityPolicyVersion!==ACCOUNT_ACTIVITY_POLICY_VERSION)throw new ApiError(400,'Read the Dhun sign-in notice before continuing.');
       (await cookies()).set(approvalCookie,browserApproval(body.code,Date.now(),body.activityPolicyVersion===ACCOUNT_ACTIVITY_POLICY_VERSION),{httpOnly:true,secure:true,sameSite:'lax',path:'/',maxAge:300});
       return{ok:true};
     }
@@ -69,6 +72,7 @@ export async function POST(request, context) {
       jar.delete(approvalCookie);
       return result;
     }
+    if(action==='announcement'||action==='announcement-clear'){if(!isOwner(user))throw new ApiError(403,'Owner access is required.');return action==='announcement-clear'?clearAnnouncement():saveAnnouncement(body);}
     if(action === 'connect-approve')return approveConnection(user,body.code,body.agree,body.policyVersion,false,body.activityPolicyVersion);
     if(action==='device-activity')return accountActivity(user.id,body);
     if(action==='device-activity-consent'||action==='account-activity-consent')return accountActivityConsent(user.id,body);

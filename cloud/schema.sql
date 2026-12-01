@@ -136,3 +136,25 @@ ALTER TABLE dhun.activity DROP CONSTRAINT IF EXISTS activity_platform_check;
 ALTER TABLE dhun.activity ADD CONSTRAINT activity_platform_check CHECK (platform IN ('android','windows','mac','ios'));
 ALTER TABLE dhun.account_activity DROP CONSTRAINT IF EXISTS account_activity_platform_check;
 ALTER TABLE dhun.account_activity ADD CONSTRAINT account_activity_platform_check CHECK (platform IN ('android','windows','mac','ios'));
+
+-- One public plain-text notice. Writes use the authenticated owner API only.
+CREATE TABLE IF NOT EXISTS dhun.announcements (
+  slot integer PRIMARY KEY CHECK (slot=1),
+  payload jsonb NOT NULL,
+  expires_at timestamptz NOT NULL
+);
+REVOKE ALL ON dhun.announcements FROM PUBLIC, dhun_app;
+
+-- Private feedback, also available to guests. No account linkage or song history.
+CREATE TABLE IF NOT EXISTS dhun.feedback (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL CHECK(length(name)<=60),
+  rating integer NOT NULL CHECK(rating BETWEEN 1 AND 5),
+  review text NOT NULL CHECK(length(review) BETWEEN 3 AND 1500),
+  improvement text NOT NULL CHECK(length(improvement)<=1500),
+  platform text NOT NULL CHECK(platform IN ('android','windows','mac','ios','web')),
+  version text NOT NULL CHECK(length(version)<=40),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS feedback_created ON dhun.feedback(created_at);
+REVOKE ALL ON dhun.feedback FROM PUBLIC, dhun_app;
