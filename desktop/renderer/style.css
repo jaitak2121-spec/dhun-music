@@ -9,3 +9,5 @@
 .discovery-shelf{list-style:none;margin-block:24px}.discovery-shelf h3{font-size:1.25rem;margin-block:0 12px}.discovery-shelf ol{list-style:none;padding:0}
 
 #announcement { margin-block: 12px; } #announcement[hidden] { display: none; } #announcement h2 { font-size: 18px; } #feedback-dialog { max-width: 520px; max-height: 85vh; overflow-y: auto; } #feedback-form label { display: grid; gap: 8px; margin-block: 14px; } #feedback-form input, #feedback-form textarea { width: 100%; background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: inherit; } #feedback-form textarea { min-height: 80px; resize: vertical; }
+
+#discovery-artist-options { display: flex; flex-wrap: wrap; gap: 6px; } #discovery-artist-options button[aria-pressed=true] { border-color: var(--text); background: var(--raised); }

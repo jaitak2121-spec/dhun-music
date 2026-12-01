@@ -25,6 +25,7 @@ import org.json.JSONObject
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
+private val messageSessionId = java.util.UUID.randomUUID().toString()
 private val messageHttp = OkHttpClient.Builder().callTimeout(6, TimeUnit.SECONDS).followRedirects(false).build()
 private data class DhunNotice(val id: String, val title: String, val message: String, val action: String, val audience: String, val expires: Long)
 private suspend fun fetchNotice(): DhunNotice? = withContext(Dispatchers.IO) {
@@ -53,8 +54,8 @@ fun DhunMessages(signedIn: Boolean, onSignIn: () -> Unit) {
     var lastChecked by remember { mutableLongStateOf(0L) }
     var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
-        val visits = prefs.getInt("homeVisits", 0) + 1
-        prefs.edit().putInt("homeVisits", visits.coerceAtMost(3)).apply()
+        val visits = prefs.getInt("homeVisits", 0) + if (prefs.getString("lastSession", null) == messageSessionId) 0 else 1
+        prefs.edit().putInt("homeVisits", visits.coerceAtMost(3)).putString("lastSession", messageSessionId).apply()
         if (visits >= 3 && !prefs.getBoolean("feedbackAsked", false)) feedback = true
     }
     LaunchedEffect(feedback) { if (feedback) prefs.edit().putBoolean("feedbackAsked", true).apply() }

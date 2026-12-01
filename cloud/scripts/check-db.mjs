@@ -28,6 +28,11 @@ try{
   await connection.query('SAVEPOINT forbidden');
   await assert.rejects(connection.query('SELECT * FROM dhun.connections'),error=>error.code==='42501');
   await connection.query('ROLLBACK TO SAVEPOINT forbidden');
+  for(const table of ['dhun.feedback','dhun.announcements']) {
+    await connection.query('SAVEPOINT private_data');
+    await assert.rejects(connection.query('SELECT * FROM '+table),error=>error.code==='42501');
+    await connection.query('ROLLBACK TO SAVEPOINT private_data');
+  }
   await connection.query('SELECT set_config(\'dhun.user_id\',\'\',true)');
   result=await connection.query('SELECT * FROM dhun.profiles');assert.equal(result.rowCount,0);
   await connection.query('RESET ROLE');

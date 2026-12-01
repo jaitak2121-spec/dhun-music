@@ -1,4 +1,5 @@
 import SwiftUI
+private let feedbackSessionID = UUID().uuidString
 
 private struct Announcement: Decodable {
     let id: String, title: String, message: String, action: String, audience: String, expiresAt: String
@@ -11,6 +12,7 @@ struct DhunMessagesView: View {
     @AppStorage("announcementDismissed") private var dismissed = ""
     @AppStorage("feedbackAsked") private var asked = false
     @AppStorage("feedbackVisits") private var visits = 0
+    @AppStorage("feedbackLastSession") private var lastSession = ""
     @State private var notice: Announcement?
     @State private var feedback = false
     @State private var profile = false
@@ -38,7 +40,7 @@ struct DhunMessagesView: View {
         .sheet(isPresented: $profile) { ProfileView() }
         .task {
             guard !ProcessInfo.processInfo.arguments.contains("--ui-testing") else { return }
-            visits = min(3, visits + 1)
+            if lastSession != feedbackSessionID { visits = min(3, visits + 1); lastSession = feedbackSessionID }
             if visits >= 3 && !asked { asked = true; feedback = true }
             await load()
         }

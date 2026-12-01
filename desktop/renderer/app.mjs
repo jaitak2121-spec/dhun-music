@@ -167,7 +167,8 @@ async function loadDiscovery(){
   finally{if(generation===discoveryGeneration){$('#discovery-loading').hidden=true;$('#discovery-refresh').disabled=false;}}
 }
 $('#discovery-edit').addEventListener('click',()=>{
-  for(const key of ['language','artists','genres'])$(`#discovery-${key}`).value=discoveryTaste[key];
+  for(const key of ['language','artists','genres']){const field=$(`#discovery-${key}`),value=discoveryTaste[key];if(field.tagName==='SELECT'&&value&&![...field.options].some(o=>o.value===value)){const option=node('option','',value);option.value=value;field.append(option);}field.value=value;}
+  syncArtistChoices();
   $('#discovery-learning').checked=useListening;
   $('#discovery-dialog').showModal();
 });
@@ -581,3 +582,7 @@ window.addEventListener('focus',()=>{void refreshAnnouncement();renderAnnounceme
 void request('cloudStatus').then(result=>{cloudConnected(result.connected);return refreshAnnouncement();}).catch(()=>refreshAnnouncement());
 const feedbackVisits=Math.min(3,Number(read('feedback-visits',0))+1);save('feedback-visits',feedbackVisits);
 if(feedbackVisits>=3&&!read('feedback-asked',false))setTimeout(()=>{if(!document.querySelector('dialog[open]'))openFeedback();},2000);
+
+function syncArtistChoices(){const selected=$('#discovery-artists').value.split(',').map(x=>x.trim().toLowerCase());document.querySelectorAll('[data-taste-artist]').forEach(button=>button.setAttribute('aria-pressed',String(selected.includes(button.dataset.tasteArtist.toLowerCase()))));}
+document.querySelectorAll('[data-taste-artist]').forEach(button=>button.addEventListener('click',()=>{const field=$('#discovery-artists'),artist=button.dataset.tasteArtist,selected=field.value.split(',').map(x=>x.trim()).filter(Boolean),exists=selected.some(x=>x.toLowerCase()===artist.toLowerCase());if(exists)field.value=selected.filter(x=>x.toLowerCase()!==artist.toLowerCase()).join(', ');else if(selected.length<3)field.value=[...selected,artist].join(', ');syncArtistChoices();}));
+$('#discovery-artists').addEventListener('input',syncArtistChoices);

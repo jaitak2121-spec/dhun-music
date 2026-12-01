@@ -115,8 +115,10 @@ try {
   await page.getByRole('button',{name:'Choose your music taste',exact:true}).click();
   await expect(page.getByLabel('Learn from listening on this device',{exact:true})).toBeChecked();
   await page.getByLabel('Learn from listening on this device',{exact:true}).uncheck();
-  await page.getByLabel('Music language',{exact:true}).fill('English');
-  await page.getByLabel('Up to 3 artists, separated by commas',{exact:true}).fill('Fixture artist');
+  await page.getByLabel('Music language',{exact:true}).selectOption('English');
+  await page.getByRole('button',{name:'Arijit Singh',exact:true}).click();
+  await expect(page.locator('#discovery-artists')).toHaveValue('Arijit Singh');
+  await page.getByLabel('Chosen artists · or add your own, separated by commas',{exact:true}).fill('Fixture artist');
   await page.getByRole('button',{name:'Save and refresh',exact:true}).click();
   await expect(page.getByRole('button',{name:'Play recommendation Discovery fixture one',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Not interested in Discovery fixture one',exact:true}).click();
