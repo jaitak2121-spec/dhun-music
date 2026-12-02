@@ -57,7 +57,27 @@ struct DhunMessagesView: View {
         } catch { notice = nil }
     }
 }
+private struct ReviewInbox: Decodable {
+    struct Entry: Decodable { let review: String, reply: String }
+    let replies: [Entry]
+}
 struct FeedbackView: View {
+    private let receiptKey = "dhunReviewReceipts"
+    private func checkReplies() async {
+        busy = true; defer { busy = false }
+        let receipts = UserDefaults.standard.stringArray(forKey: receiptKey) ?? []
+        guard !receipts.isEmpty else { message = "No replies yet on this device."; return }
+        do {
+            var request = URLRequest(url: URL(string: "https://dhun-cloud.vercel.app/api/feedback/replies")!)
+            request.httpMethod = "POST"; request.timeoutInterval = 10
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONEncoder().encode(["receipts": receipts])
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+            let rows = try JSONDecoder().decode(ReviewInbox.self, from: data).replies
+            message = rows.isEmpty ? "No replies yet." : rows.map { $0.review + " — Dhun: " + $0.reply }.joined(separator: "\n\n")
+        } catch { message = "Could not check replies. Please try again." }
+    }
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var review = ""
@@ -69,6 +89,7 @@ struct FeedbackView: View {
         NavigationStack {
             Form {
                 Section { Text("No sign-in needed. Your name, rating and feedback go privately to the Dhun team with your platform, app version and submission date. Please leave out sensitive details.") }
+                Button("Check private replies on this device") { Task { await checkReplies() } }.disabled(busy)
                 Section("Your feedback") {
                     TextField("Name", text: $name).onChange(of: name) { _, value in name = String(value.prefix(60)) }
                     Picker("Rating", selection: $rating) { Text("Choose stars").tag(0); ForEach(1...5, id: \.self) { Text("\($0) stars").tag($0) } }
@@ -84,8 +105,15 @@ struct FeedbackView: View {
         do {
             var request = URLRequest(url: URL(string: "https://dhun-cloud.vercel.app/api/feedback")!); request.httpMethod = "POST"; request.timeoutInterval = 10; request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONSerialization.data(withJSONObject: ["name": name, "rating": rating, "review": review, "improvement": improvement, "platform": "ios", "version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1", "agree": true])
-            let (_, response) = try await URLSession.shared.data(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }; dismiss()
+            request.setValue("1", forHTTPHeaderField: "x-dhun-review-replies")
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+            struct Receipt: Decodable { let receipt: String? }
+            if let token = try JSONDecoder().decode(Receipt.self, from: data).receipt {
+                let saved = UserDefaults.standard.stringArray(forKey: receiptKey) ?? []
+                UserDefaults.standard.set(Array((saved + [token]).suffix(50)), forKey: receiptKey)
+            }
+            dismiss()
         } catch { message = "Could not send feedback. Your text is kept here; please try later." }
     }
 }

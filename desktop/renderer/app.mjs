@@ -573,11 +573,16 @@ function renderAnnouncement(){
 }
 async function refreshAnnouncement(){if(Date.now()-lastAnnouncementFetch<15*60000)return;lastAnnouncementFetch=Date.now();try{currentAnnouncement=await request('announcement');}catch{currentAnnouncement=null;}renderAnnouncement();}
 $('#announcement-dismiss').addEventListener('click',()=>{if(currentAnnouncement)save('announcement-dismissed',currentAnnouncement.id);renderAnnouncement();});
+$('#feedback-inbox').addEventListener('click',safe(async()=>{
+ const receipts=read('review-receipts',[]);
+ const replies=receipts.length ? (await request('feedbackReplies',receipts)).replies : [];
+ $('#feedback-status').textContent=replies.map(row=>row.review+' — Dhun: '+row.reply).join('\n\n') || 'No replies yet on this device.';
+}));
 function openFeedback(){save('feedback-asked',true);$('#feedback-dialog').showModal();}
 $('#feedback-open').addEventListener('click',openFeedback);
 $('#announcement-action').addEventListener('click',safe(async()=>{switch(currentAnnouncement?.action){case 'signin':$('#settings').showModal();break;case 'feedback':openFeedback();break;case 'download':await request('releases');break;case 'privacy':await request('cloudManage');break;}}));
 $('#feedback-cancel').addEventListener('click',()=>$('#feedback-dialog').close());
-$('#feedback-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,f=new FormData(form),button=form.querySelector('[type=submit]');button.disabled=true;try{await request('feedback',{name:String(f.get('name')||''),rating:Number(f.get('rating')),review:String(f.get('review')||''),improvement:String(f.get('improvement')||'')});form.reset();$('#feedback-dialog').close();status('Thank you. Your feedback was sent to the Dhun team.');}catch(error){$('#feedback-status').textContent=error.message;}finally{button.disabled=false;}});
+$('#feedback-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,f=new FormData(form),button=form.querySelector('[type=submit]');button.disabled=true;try{const result=await request('feedback',{name:String(f.get('name')||''),rating:Number(f.get('rating')),review:String(f.get('review')||''),improvement:String(f.get('improvement')||'')});if(result?.receipt)save('review-receipts',[...read('review-receipts',[]),result.receipt].slice(-50));form.reset();$('#feedback-dialog').close();status('Thank you. Your feedback was sent to the Dhun team.');}catch(error){$('#feedback-status').textContent=error.message;}finally{button.disabled=false;}});
 window.addEventListener('focus',()=>{void refreshAnnouncement();renderAnnouncement();});
 void request('cloudStatus').then(result=>{cloudConnected(result.connected);return refreshAnnouncement();}).catch(()=>refreshAnnouncement());
 const feedbackVisits=Math.min(3,Number(read('feedback-visits',0))+1);save('feedback-visits',feedbackVisits);

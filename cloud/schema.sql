@@ -158,3 +158,7 @@ CREATE TABLE IF NOT EXISTS dhun.feedback (
 );
 CREATE INDEX IF NOT EXISTS feedback_created ON dhun.feedback(created_at);
 REVOKE ALL ON dhun.feedback FROM PUBLIC, dhun_app;
+
+ALTER TABLE dhun.feedback ADD COLUMN IF NOT EXISTS receipt_hash text;
+ALTER TABLE dhun.feedback ADD COLUMN IF NOT EXISTS reply text CHECK(length(reply) BETWEEN 1 AND 1500);
+CREATE UNIQUE INDEX IF NOT EXISTS feedback_receipt ON dhun.feedback(receipt_hash) WHERE receipt_hash IS NOT NULL;

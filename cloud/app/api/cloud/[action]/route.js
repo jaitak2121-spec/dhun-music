@@ -1,3 +1,4 @@
+import {reviewReply} from '../../../../lib/feedback.mjs';
 import {currentAnnouncement,saveAnnouncement,clearAnnouncement} from '../../../../lib/announcements.mjs';
 import {ACCOUNT_ACTIVITY_POLICY_VERSION,accountActivity,accountActivityConsent,accountUsageOverview} from '../../../../lib/account-activity.mjs';
 import {cookies} from 'next/headers';
@@ -22,7 +23,7 @@ export async function GET(request, context) {
     if (action === 'connect-info') { await verifiedIdentity(); await limit(request,'connection-info',30); const code=new URL(request.url).searchParams.get('code');const info=await connectionInfo(code);return {...info,canFinish:info.handoff_required&&hasBrowserApproval((await cookies()).get(approvalCookie)?.value,code)}; }
     const user = ['device-backup','device-account'].includes(action) ? await deviceIdentity(request) : await verifiedIdentity(); const sql = db();
     if (action === 'device-account') { const [profile]=await sql`SELECT activity_consent_version FROM dhun.profiles WHERE user_id=${user.id}::uuid`;return { account: { id: user.id, name: user.name, email: user.email, activityEnabled:profile?.activity_consent_version===ACCOUNT_ACTIVITY_POLICY_VERSION } }; }
-    if(action==='feedback'){if(!isOwner(user))throw new ApiError(403,'Owner access is required.');const feedback=await sql`SELECT id,name,rating,review,improvement,platform,version,created_at FROM dhun.feedback ORDER BY created_at DESC LIMIT 200`;return{feedback};}
+    if(action==='feedback'){if(!isOwner(user))throw new ApiError(403,'Owner access is required.');const feedback=await sql`SELECT id,name,rating,review,improvement,platform,version,created_at,reply,receipt_hash IS NOT NULL AS can_reply FROM dhun.feedback ORDER BY created_at DESC LIMIT 200`;return{feedback};}
     if(action==='announcement'){if(!isOwner(user))throw new ApiError(403,'Owner access is required.');return{announcement:await currentAnnouncement()};}
     if (action === 'usage') {
       if (!isOwner(user)) throw new ApiError(403, 'Owner access is required.');
@@ -71,6 +72,14 @@ export async function POST(request, context) {
       const result=await approveConnection(user,body.code,true,POLICY_VERSION,true,browserActivityApproval(jar.get(approvalCookie)?.value,body.code));
       jar.delete(approvalCookie);
       return result;
+    }
+    if (action === 'feedback-reply') {
+      if (!isOwner(user)) throw new ApiError(403, 'Owner access is required.');
+      const reply = reviewReply(body);
+      const rows = await sql`UPDATE dhun.feedback SET reply=${reply} WHERE id=${body.id}::uuid
+        AND receipt_hash IS NOT NULL AND reply IS NULL AND created_at > now()-interval '180 days' RETURNING id`;
+      if (!rows.length) throw new ApiError(409, 'This review can no longer receive a reply. Reload the reviews.');
+      return {ok:true};
     }
     if(action==='announcement'||action==='announcement-clear'){if(!isOwner(user))throw new ApiError(403,'Owner access is required.');return action==='announcement-clear'?clearAnnouncement():saveAnnouncement(body);}
     if(action === 'connect-approve')return approveConnection(user,body.code,body.agree,body.policyVersion,false,body.activityPolicyVersion);

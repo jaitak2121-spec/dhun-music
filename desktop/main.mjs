@@ -11,7 +11,7 @@ import { validId, searchTerm, tracksFromSearch, rankSearchTracks, discoveryQueri
 import { getLyrics, parseLrc } from './lyrics.mjs';
 import { checkDesktopUpdate, installerURL } from './updates.mjs';
 import { cloudActivitySet,cloudActivityForeground,cloudAccount,cloudStatus,cloudConnect,cloudPoll,cloudBackup,cloudUpload,cloudDisconnect,cloudManage } from './cloud.mjs';
-import {fetchAnnouncement,sendFeedback} from './messages.mjs';
+import {fetchAnnouncement,sendFeedback,feedbackReplies} from './messages.mjs';
 import {searchSuggestions} from './search-suggestions.mjs';
 
 import {usageClient} from './usage.mjs';
@@ -116,6 +116,7 @@ handle('usageSet',usage.set);
 protocol.handle('dhun', serve);
 handle('cloudStatus',cloudStatus);
 handle('announcement',()=>fetchAnnouncement(process.platform==='darwin'?'mac':'windows'));
+handle('feedbackReplies',feedbackReplies);
 handle('feedback',value=>sendFeedback(value,process.platform==='darwin'?'mac':'windows',app.getVersion()));
 handle('cloudActivitySet',cloudActivitySet);
 handle('cloudAccount',cloudAccount);

@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('dhun', Object.freeze({
     return()=>ipcRenderer.removeListener('dhun:playback-command',listener);
   },
   announcement: () => ipcRenderer.invoke('dhun:announcement'),
+  feedbackReplies: receipts => ipcRenderer.invoke('dhun:feedbackReplies',receipts),
   feedback: value => ipcRenderer.invoke('dhun:feedback',value),
   usageStatus: () => ipcRenderer.invoke('dhun:usageStatus'),
   usageSet: value => ipcRenderer.invoke('dhun:usageSet',value),

@@ -97,11 +97,33 @@ fun DhunMessages(signedIn: Boolean, onSignIn: () -> Unit) {
 fun DhunFeedbackDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val receipts = remember { context.getSharedPreferences("review_receipts", Context.MODE_PRIVATE) }
     var name by remember { mutableStateOf("") }; var review by remember { mutableStateOf("") }; var improvement by remember { mutableStateOf("") }
     var rating by remember { mutableIntStateOf(0) }; var busy by remember { mutableStateOf(false) }; var message by remember { mutableStateOf("") }
     AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text("Help shape Dhun") }, text = {
         Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
             Text("No sign-in needed. Your name, rating and feedback go privately to the Dhun team with your platform and app version. Please leave out personal or sensitive details.", style = MaterialTheme.typography.bodySmall)
+            TextButton(enabled = !busy, onClick = { scope.launch {
+                busy = true
+                try {
+                    val saved = receipts.getString("tokens", "[]") ?: "[]"
+                    message = if (saved == "[]") "No replies yet on this device." else withContext(Dispatchers.IO) {
+                        val data = JSONObject().put("receipts", org.json.JSONArray(saved))
+                        val request = Request.Builder().url("${CloudAccounts.URL}/api/feedback/replies")
+                            .post(data.toString().toRequestBody("application/json".toMediaType())).build()
+                        messageHttp.newCall(request).execute().use { response ->
+                            check(response.isSuccessful)
+                            val rows = JSONObject(response.body!!.string()).getJSONArray("replies")
+                            (0 until rows.length()).joinToString("\n\n") { index ->
+                                val row = rows.getJSONObject(index)
+                                row.getString("review") + " — Dhun: " + row.getString("reply")
+                            }.ifEmpty { "No replies yet." }
+                        }
+                    }
+                } catch (error: CancellationException) { throw error }
+                catch (_: Exception) { message = "Could not check replies. Please try again." }
+                finally { busy = false }
+            } }) { Text("Check private replies on this device") }
             OutlinedTextField(name, { name = it.take(60) }, enabled = !busy, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
             Row { (1..5).forEach { value -> TextButton(enabled = !busy, onClick = { rating = value }, contentPadding = PaddingValues(2.dp), modifier = Modifier.weight(1f)) { Text(if (value <= rating) "★ $value" else "☆ $value") } } }
             OutlinedTextField(review, { review = it.take(1500) }, enabled = !busy, label = { Text("Your review") }, modifier = Modifier.fillMaxWidth())
@@ -114,7 +136,15 @@ fun DhunFeedbackDialog(onDismiss: () -> Unit) {
         try {
             withContext(Dispatchers.IO) {
                 val data = JSONObject().put("name", name).put("rating", rating).put("review", review).put("improvement", improvement).put("platform", "android").put("version", BuildConfig.VERSION_NAME).put("agree", true)
-                messageHttp.newCall(Request.Builder().url("${CloudAccounts.URL}/api/feedback").post(data.toString().toRequestBody("application/json".toMediaType())).build()).execute().use { check(it.isSuccessful) { "Could not send. Please try later." } }
+                messageHttp.newCall(Request.Builder().url("${CloudAccounts.URL}/api/feedback").header("x-dhun-review-replies", "1").post(data.toString().toRequestBody("application/json".toMediaType())).build()).execute().use { response ->
+                    check(response.isSuccessful)
+                    val token = JSONObject(response.body!!.string()).optString("receipt")
+                    if (token.matches(Regex("[A-Za-z0-9_-]{43}"))) {
+                        val saved = org.json.JSONArray(receipts.getString("tokens", "[]")).put(token)
+                        while (saved.length() > 50) saved.remove(0)
+                        receipts.edit().putString("tokens", saved.toString()).apply()
+                    }
+                }
             }
             onDismiss()
         } catch (error: CancellationException) { throw error } catch (_: Exception) { message = "Could not send feedback. Your text is kept here; please try later." } finally { busy = false }
