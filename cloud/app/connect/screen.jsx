@@ -30,7 +30,7 @@ export default function Connect(){
   return <main className="app-signin"><a href="/download" className="signin-brand"><img src="/logo.svg" width="64" height="64" alt=""/><strong>Dhun</strong></a><section className="card"><p className="eyebrow">YOUR MUSIC. YOUR RHYTHM.</p><h1>{returnURL?'You’re signed in.':'Welcome to Dhun.'}</h1><p>{returnURL?'Return to your music.':'Make Dhun yours.'}</p>
     <p role="status" aria-live="polite">{message}</p>
 
-    {!returnURL&&<p className="signin-privacy">Signing in shares your active dates, platform and app version with the Dhun team. <a href="/#privacy" target="_blank" rel="noopener noreferrer">Privacy terms</a></p>}
+    {!returnURL&&<p className="signin-privacy"><a href="/#privacy" target="_blank" rel="noopener noreferrer">Privacy terms</a></p>}
     {returnURL?<a className="button" href={returnURL}>Return to Dhun</a>:<>{session?.verified?<><button disabled={busy} onClick={()=>begin(false)}>Continue as {session.name?.split(' ')[0]||'your account'}</button><button className="secondary" disabled={busy} onClick={()=>begin(true)}>Use another Google account</button></>:<button disabled={busy} onClick={()=>begin(true)}>{busy?'Please wait…':'Continue with Google'}</button>}
 <small>Signing in from Dhun · Code: {connectionCode}</small></>}
     </section><p className="signin-privacy">Guest listening stays available. Listening history stays on your device; backups and anonymous usage sharing are separate choices.</p></main>;
